@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flicer</title>
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <style>
+        :root {
+            --theme: #10B981;
+            --theme-light: #d1fae5;
+            --theme-soft: #ecfdf5;
+            --bg: #f7f5f3;
+            --card: #ffffff;
+            --text: #1a1a1a;
+            --text-secondary: #8c8c8c;
+            --border: #eae6e1;
+            --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.04);
+            --shadow-elevated: 0 2px 8px rgba(0, 0, 0, 0.04), 0 8px 32px rgba(0, 0, 0, 0.06);
+            --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.06), 0 16px 48px rgba(0, 0, 0, 0.08);
+            --radius-sm: 10px;
+            --radius: 16px;
+            --radius-lg: 20px;
+            --radius-xl: 24px;
+            --transition: 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'SF Pro Display', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+            background: #ece8e3;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            letter-spacing: -0.01em;
+            color: #1a1a1a;
+        }
+
+        /* 主容器 */
+        .app-shell {
+            width: 100%;
+            max-width: 440px;
+            min-height: 92vh;
+            max-height: 96vh;
+            background: #faf9f7;
+            border-radius: 28px;
+            box-shadow:
+                0 0 0 1px rgba(0, 0, 0, 0.04),
+                0 30px 70px rgba(0, 0, 0, 0.10),
+                0 10px 24px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 顶部细线装饰 */
+        .app-shell::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 36px;
+            height: 4px;
+            background: #d5cfc8;
+            border-radius: 10px;
+            z-index: 100;
+            opacity: 0.6;
+        }
+
+        /* 主内容区 */
+        .main-scroll {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 22px 18px 8px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .main-scroll::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+        }
+
+        /* ========== 动画 ========== */
+        .fade-item {
+            animation: fadeUp 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+            opacity: 0;
+            transform: translateY(14px);
+        }
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes breathe {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.04);
+            }
+        }
+
+        /* ========== 首页头部 ========== */
+        .home-hero {
+            position: relative;
+            padding: 20px 8px 28px;
+            margin-bottom: 4px;
+            overflow: visible;
+            z-index: 1;
+        }
+        .home-hero .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: #f0ede9;
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: #8c8478;
+            letter-spacing: 0.03em;
+            margin-bottom: 12px;
+        }
+        .home-hero .hero-badge .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--theme);
+            display: inline-block;
+            animation: breathe 2.5s ease-in-out infinite;
+        }
+        .home-hero h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            color: #1a1a1a;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+        .home-hero .hero-subtitle {
+            font-size: 0.85rem;
+            color: #a0988d;
+            font-weight: 400;
+            letter-spacing: 0.01em;
+        }
+        .home-hero .hero-accent {
+            position: absolute;
+            right: 10px;
+            top: 30px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--theme-soft);
+            z-index: -1;
+            opacity: 0.7;
+        }
+        .home-hero .hero-accent2 {
+            position: absolute;
+            right: 36px;
+            top: 52px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--theme-light);
+            z-index: -1;
+            opacity: 0.8;
+        }
+
+        /* ========== 菜单卡片 ========== */
+        .menu-row {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .menu-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 18px;
+            border-radius: var(--radius);
+            background: var(--card);
+            box-shadow: var(--shadow-card);
+            cursor: pointer;
+            text-decoration: none;
+            color: #1a1a1a;
+            transition: all var(--transition);
+            border: 1px solid transparent;
+            position: relative;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .menu-card:hover {
+            box-shadow: var(--shadow-elevated);
+            transform: translateY(-1px);
+            border-color: #e8e4df;
+        }
+        .menu-card:active {
+            transform: scale(0.975);
+            transition: transform 0.1s;
+            background: #fcfbf9;
+        }
+        .menu-card .menu-left {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+        .menu-card .menu-index {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+            letter-spacing: 0.02em;
+        }
+        .menu-card .menu-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            letter-spacing: -0.01em;
+            color: #2c2c2c;
+        }
+        .menu-card .menu-arrow-svg {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            opacity: 0.35;
+            transition: all var(--transition);
+        }
+        .menu-card:hover .menu-arrow-svg {
+            opacity: 0.7;
+            transform: translateX(2px);
+        }
+
+        /* ========== 发现页 ========== */
+        .discover-header {
+            margin-bottom: 16px;
+        }
+        .discover-header h2 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: #1a1a1a;
+        }
+        .discover-header .tagline {
+            font-size: 0.78rem;
+            color: #b0a89e;
+            margin-top: 2px;
+        }
+        .discover-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px;
+        }
+        @media (min-width: 400px) {
+            .discover-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+        }
+        .discover-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            padding: 18px 10px 15px;
+            border-radius: var(--radius);
+            background: #ffffff;
+            box-shadow: var(--shadow-card);
+            text-decoration: none;
+            color: #1a1a1a;
+            transition: all var(--transition);
+            cursor: pointer;
+            border: 1px solid transparent;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .discover-tile:hover {
+            box-shadow: var(--shadow-elevated);
+            transform: translateY(-2px);
+            border-color: #e8e4df;
+        }
+        .discover-tile:active {
+            transform: scale(0.94);
+            transition: transform 0.1s;
+        }
+        .discover-tile .tile-shape {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.75rem;
+            letter-spacing: 0.03em;
+            position: relative;
+            z-index: 1;
+            transition: all var(--transition);
+        }
+        .discover-tile .tile-label {
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: #4a4a4a;
+            text-align: center;
+            line-height: 1.25;
+            letter-spacing: -0.01em;
+            position: relative;
+            z-index: 1;
+        }
+        .discover-tile::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            width: 80%;
+            height: 1px;
+            background: #f0ece6;
+            transition: all var(--transition);
+        }
+        .discover-tile:hover::after {
+            background: #e0d9ce;
+            left: 5%;
+            width: 90%;
+        }
+
+        /* ========== 个人中心 ========== */
+        .profile-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 16px;
+            padding-bottom: 8px;
+        }
+        .avatar-container {
+            position: relative;
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            background: #f0ece6;
+            padding: 3px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+            transition: all var(--transition);
+        }
+        .avatar-container:hover {
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.10);
+            transform: scale(1.03);
+        }
+        .avatar-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #e8e4dd;
+        }
+        .avatar-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .edit-name {
+            border: none;
+            outline: none;
+            background: transparent;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: #1a1a1a;
+            width: 150px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            transition: all var(--transition);
+            letter-spacing: -0.02em;
+            margin-top: 12px;
+        }
+        .edit-name:focus {
+            background: #f5f3f0;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+        .profile-hint {
+            font-size: 0.7rem;
+            color: #c5beb4;
+            margin-top: 2px;
+            letter-spacing: 0.02em;
+        }
+        .profile-links {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-top: 20px;
+        }
+        .profile-link-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 18px;
+            border-radius: var(--radius);
+            background: #ffffff;
+            box-shadow: var(--shadow-card);
+            cursor: pointer;
+            text-decoration: none;
+            color: #1a1a1a;
+            transition: all var(--transition);
+            border: 1px solid transparent;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .profile-link-card:hover {
+            box-shadow: var(--shadow-elevated);
+            border-color: #e8e4df;
+            transform: translateY(-1px);
+        }
+        .profile-link-card:active {
+            transform: scale(0.975);
+            transition: transform 0.1s;
+        }
+        .profile-link-card .link-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: -0.01em;
+            color: #2c2c2c;
+        }
+        .profile-link-card .link-arrow {
+            width: 18px;
+            height: 18px;
+            opacity: 0.3;
+            transition: all var(--transition);
+        }
+        .profile-link-card:hover .link-arrow {
+            opacity: 0.6;
+            transform: translateX(2px);
+        }
+
+        /* ========== 设置子页 ========== */
+        .settings-header h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: #1a1a1a;
+        }
+        .settings-section-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #5c544a;
+            letter-spacing: -0.01em;
+            margin-bottom: 10px;
+        }
+        .theme-dots-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .theme-dot-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all var(--transition);
+            border: 2.5px solid transparent;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            position: relative;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .theme-dot-btn:hover {
+            transform: scale(1.14);
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+            border-color: #fff;
+        }
+        .theme-dot-btn:active {
+            transform: scale(0.88);
+            transition: transform 0.1s;
+        }
+        .theme-dot-btn.active-ring {
+            border-color: #fff;
+            box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        #colorPreviewBall {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2.5px dashed #d5cfc8;
+            transition: all var(--transition);
+            flex-shrink: 0;
+        }
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 18px;
+            border-radius: 22px;
+            background: #f0ede9;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #5c544a;
+            transition: all var(--transition);
+            letter-spacing: -0.01em;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .back-btn:hover {
+            background: #e6e1d9;
+            color: #2c2c2c;
+        }
+        .back-btn:active {
+            transform: scale(0.93);
+            transition: transform 0.1s;
+        }
+
+        /* ========== 底部导航 ========== */
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 6px 16px 12px;
+            background: #faf9f7;
+            border-top: 1px solid #f0ece6;
+            position: relative;
+            z-index: 10;
+            gap: 0;
+        }
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px 18px;
+            border-radius: 16px;
+            transition: all var(--transition);
+            color: #c5beb4;
+            font-size: 0.68rem;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+            position: relative;
+            min-width: 60px;
+        }
+        .nav-btn svg {
+            width: 22px;
+            height: 22px;
+            transition: all var(--transition);
+            opacity: 0.55;
+        }
+        .nav-btn.nav-active {
+            color: var(--theme);
+            font-weight: 600;
+        }
+        .nav-btn.nav-active svg {
+            opacity: 1;
+            color: var(--theme);
+        }
+        .nav-btn.nav-active::after {
+            content: '';
+            position: absolute;
+            top: -7px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 2.5px;
+            border-radius: 3px;
+            background: var(--theme);
+            transition: all var(--transition);
+        }
+        .nav-btn:active {
+            transform: scale(0.9);
+            transition: transform 0.1s;
+        }
+
+        /* ========== 标签切换 ========== */
+        .tab-content {
+            display: none;
+        }
+        .tab-content.show {
+            display: block;
+        }
+        .sub-page {
+            display: none;
+        }
+        .sub-page.show {
+            display: block;
+        }
+        .nav-active {
+            color: var(--theme) !important;
+        }
+
+        @media (max-width: 370px) {
+            .discover-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            .discover-tile {
+                padding: 14px 8px 12px;
+            }
+            .discover-tile .tile-shape {
+                width: 32px;
+                height: 32px;
+                border-radius: 10px;
+                font-size: 0.7rem;
+            }
+            .discover-tile .tile-label {
+                font-size: 0.68rem;
+            }
+            .home-hero h1 {
+                font-size: 2.3rem;
+            }
+            .menu-card {
+                padding: 14px 15px;
+            }
+            .menu-card .menu-title {
+                font-size: 0.88rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+        <!-- 主内容滚动区 -->
+        <div class="main-scroll" id="mainScroll">
+
+            <!-- ==================== 首页 ==================== -->
+            <div id="tab-home" class="tab-content">
+                <!-- 头部区域 -->
+                <div class="home-hero fade-item" style="animation-delay:0.04s">
+                    <div class="hero-badge">
+                        <span class="dot"></span> Flicer · Ver26.2
+                    </div>
+                    <h1>你好</h1>
+                    <p class="hero-subtitle">探索更多可能</p>
+                    <div class="hero-accent"></div>
+                    <div class="hero-accent2"></div>
+                </div>
+
+                <!-- 功能菜单 -->
+                <div class="menu-row">
+                    <a href="abb.html" class="menu-card fade-item" style="animation-delay:0.1s">
+                        <div class="menu-left">
+                            <div class="menu-index" style="background:#ecfdf5;color:#10B981;">01</div>
+                            <span class="menu-title">版本更新说明</span>
+                        </div>
+                        <svg class="menu-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </a>
+                    <a href="win.html" class="menu-card fade-item" style="animation-delay:0.15s">
+                        <div class="menu-left">
+                            <div class="menu-index" style="background:#eff6ff;color:#3B82F6;">02</div>
+                            <span class="menu-title">各版本更新日志</span>
+                        </div>
+                        <svg class="menu-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </a>
+                    <a href="tg.html" class="menu-card fade-item" style="animation-delay:0.2s">
+                        <div class="menu-left">
+                            <div class="menu-index" style="background:#fffbeb;color:#F59E0B;">03</div>
+                            <span class="menu-title">推广</span>
+                        </div>
+                        <svg class="menu-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </a>
+                    <a href="thank.html" class="menu-card fade-item" style="animation-delay:0.25s">
+                        <div class="menu-left">
+                            <div class="menu-index" style="background:#f5f3ff;color:#8B5CF6;">04</div>
+                            <span class="menu-title">鸣谢</span>
+                        </div>
+                        <svg class="menu-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </a>
+                </div>
+                <div style="height:16px;"></div>
+            </div>
+
+            <!-- ==================== 发现 ==================== -->
+            <div id="tab-discover" class="tab-content">
+                <div class="discover-header fade-item" style="animation-delay:0.04s">
+                    <h2>发现</h2>
+                    <p class="tagline">实用工具集</p>
+                </div>
+                <div class="discover-grid">
+                    <a href="aigen3.html" class="discover-tile fade-item" style="animation-delay:0.08s">
+                        <div class="tile-shape" style="background:#ecfdf5;color:#10B981;">GL</div>
+                        <span class="tile-label">GLM-4-Flash</span>
+                    </a>
+                    <a href="aigen2.html" class="discover-tile fade-item" style="animation-delay:0.12s">
+                        <div class="tile-shape" style="background:#eff6ff;color:#3B82F6;">DV</div>
+                        <span class="tile-label">DeepSeek-V4</span>
+                    </a>
+                    <a href="api.html" class="discover-tile fade-item" style="animation-delay:0.16s">
+                        <div class="tile-shape" style="background:#fff7ed;color:#F97316;">🐾</div>
+                        <span class="tile-label">吸猫吸狗</span>
+                    </a>
+                    <a href="a1.html" class="discover-tile fade-item" style="animation-delay:0.2s">
+                        <div class="tile-shape" style="background:#fef2f2;color:#EF4444;">🎲</div>
+                        <span class="tile-label">随机选择器</span>
+                    </a>
+                    <a href="a2.html" class="discover-tile fade-item" style="animation-delay:0.24s">
+                        <div class="tile-shape" style="background:#f5f3ff;color:#8B5CF6;">⇄</div>
+                        <span class="tile-label">进制转换器</span>
+                    </a>
+                    <a href="aigen.html" class="discover-tile fade-item" style="animation-delay:0.28s">
+                        <div class="tile-shape" style="background:#fdf2f8;color:#EC4899;">AI</div>
+                        <span class="tile-label">AI图片生成</span>
+                    </a>
+                    <a href="time.html" class="discover-tile fade-item" style="animation-delay:0.32s">
+                        <div class="tile-shape" style="background:#f0fdf4;color:#22c55e;">⏳</div>
+                        <span class="tile-label">倒计时</span>
+                    </a>
+                    <a href="qr.html" class="discover-tile fade-item" style="animation-delay:0.36s">
+                        <div class="tile-shape" style="background:#f8fafc;color:#64748b;">QR</div>
+                        <span class="tile-label">二维码生成</span>
+                    </a>
+                </div>
+                <div style="height:16px;"></div>
+            </div>
+
+            <!-- ==================== 我的 ==================== -->
+            <div id="tab-profile" class="tab-content">
+                <div class="profile-section fade-item" style="animation-delay:0.04s">
+                    <div class="avatar-container">
+                        <div class="avatar-inner">
+                            <img src="https://picsum.photos/200/200?random=3" alt="头像" loading="lazy">
+                        </div>
+                    </div>
+                    <input type="text" class="edit-name" value="用户名" id="username" aria-label="用户名">
+                    <p class="profile-hint">轻触修改用户名</p>
+                </div>
+                <div class="profile-links">
+                    <a href="about.html" class="profile-link-card fade-item" style="animation-delay:0.18s">
+                        <span class="link-label">关于</span>
+                        <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </a>
+                    <div onclick="openSubPage('page-settings')" class="profile-link-card fade-item" style="animation-delay:0.24s">
+                        <span class="link-label">设置</span>
+                        <svg class="link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                </div>
+                <div style="height:16px;"></div>
+            </div>
+
+            <!-- ==================== 设置子页面 ==================== -->
+            <div id="page-settings" class="sub-page">
+                <div class="settings-header fade-item" style="animation-delay:0.04s">
+                    <h2>主题设置</h2>
+                </div>
+                <div class="fade-item" style="animation-delay:0.12s;margin-top:16px;">
+                    <p class="settings-section-label">选择主题色</p>
+                    <div class="theme-dots-row">
+                        <button onclick="setTheme('#10B981','#d1fae5')" class="theme-dot-btn active-ring" style="background:#10B981;" aria-label="翠绿"></button>
+                        <button onclick="setTheme('#4F46E5','#e0e7ff')" class="theme-dot-btn" style="background:#4F46E5;" aria-label="靛蓝"></button>
+                        <button onclick="setTheme('#EF4444','#fee2e2')" class="theme-dot-btn" style="background:#EF4444;" aria-label="绯红"></button>
+                        <button onclick="setTheme('#F59E0B','#fef3c7')" class="theme-dot-btn" style="background:#F59E0B;" aria-label="琥珀"></button>
+                        <button onclick="setTheme('#8B5CF6','#ede9fe')" class="theme-dot-btn" style="background:#8B5CF6;" aria-label="紫罗兰"></button>
+                        <button onclick="setTheme('#EC4899','#fce7f3')" class="theme-dot-btn" style="background:#EC4899;" aria-label="粉红"></button>
+                        <div id="colorPreviewBall" title="当前主题色"></div>
+                    </div>
+                </div>
+                <div style="margin-top:20px;">
+                    <button onclick="goBackNav()" class="back-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        返回
+                    </button>
+                </div>
+                <div style="height:16px;"></div>
+            </div>
+        </div>
+
+        <!-- ==================== 底部导航 ==================== -->
+        <nav class="bottom-nav">
+            <button class="nav-btn" data-tab="home">
+                <!-- 首页图标 - 简洁房子 -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12L12 3l9 9"/>
+                    <path d="M5 10v9a1 1 0 001 1h3v-5h6v5h3a1 1 0 001-1v-9"/>
+                </svg>
+                <span>首页</span>
+            </button>
+            <button class="nav-btn" data-tab="discover">
+                <!-- 发现图标 - 简洁网格 -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                </svg>
+                <span>发现</span>
+            </button>
+            <button class="nav-btn" data-tab="profile">
+                <!-- 我的图标 - 简洁人物 -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                </svg>
+                <span>我的</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        // 读取本地保存的导航页
+        let locate = localStorage.getItem('lastNavTab') || "home";
+
+        // 底部导航点击事件
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+            btn.onclick = function() {
+                locate = this.dataset.tab;
+                localStorage.setItem('lastNavTab', locate);
+
+                // 更新导航高亮
+                document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("nav-active"));
+                this.classList.add("nav-active");
+
+                // 切换内容区
+                document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("show"));
+                document.querySelectorAll(".sub-page").forEach(s => s.classList.remove("show"));
+                const targetTab = document.getElementById("tab-" + locate);
+                if (targetTab) targetTab.classList.add("show");
+
+                // 滚动到顶部
+                const scrollEl = document.getElementById('mainScroll');
+                if (scrollEl) scrollEl.scrollTop = 0;
+            };
+        });
+
+        // 打开子页面
+        function openSubPage(id) {
+            document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("show"));
+            document.querySelectorAll(".sub-page").forEach(s => s.classList.remove("show"));
+            const subPage = document.getElementById(id);
+            if (subPage) subPage.classList.add("show");
+            const scrollEl = document.getElementById('mainScroll');
+            if (scrollEl) scrollEl.scrollTop = 0;
+        }
+
+        // 返回导航页
+        function goBackNav() {
+            document.querySelectorAll(".sub-page").forEach(s => s.classList.remove("show"));
+            document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("show"));
+            const targetTab = document.getElementById("tab-" + locate);
+            if (targetTab) targetTab.classList.add("show");
+            // 同步底部高亮
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("nav-active"));
+            const activeBtn = document.querySelector('.nav-btn[data-tab="' + locate + '"]');
+            if (activeBtn) activeBtn.classList.add("nav-active");
+            const scrollEl = document.getElementById('mainScroll');
+            if (scrollEl) scrollEl.scrollTop = 0;
+        }
+
+        // 设置主题
+        function setTheme(color, light) {
+            document.documentElement.style.setProperty("--theme", color);
+            document.documentElement.style.setProperty("--theme-light", light);
+            localStorage.setItem("themeColor", color);
+            localStorage.setItem("themeLight", light);
+            const previewBall = document.getElementById("colorPreviewBall");
+            if (previewBall) {
+                previewBall.style.background = color;
+                previewBall.style.borderColor = 'transparent';
+            }
+            // 更新激活态圆点
+            document.querySelectorAll('.theme-dot-btn').forEach(dot => {
+                dot.classList.remove('active-ring');
+                const bg = dot.style.background;
+                if (bg === color ||
+                    (color === '#10B981' && bg === 'rgb(16, 185, 129)') ||
+                    (color === '#4F46E5' && bg === 'rgb(79, 70, 229)') ||
+                    (color === '#EF4444' && bg === 'rgb(239, 68, 68)') ||
+                    (color === '#F59E0B' && bg === 'rgb(245, 158, 11)') ||
+                    (color === '#8B5CF6' && bg === 'rgb(139, 92, 246)') ||
+                    (color === '#EC4899' && bg === 'rgb(236, 72, 153)')) {
+                    dot.classList.add('active-ring');
+                }
+            });
+        }
+
+        // 页面初始化
+        window.onload = function() {
+            // 加载上次停留的导航页
+            const navBtn = document.querySelector(`.nav-btn[data-tab="${locate}"]`);
+            if (navBtn) navBtn.click();
+
+            // 恢复主题
+            let c = localStorage.getItem("themeColor") || "#10B981";
+            let l = localStorage.getItem("themeLight") || "#d1fae5";
+            setTheme(c, l);
+
+            // 恢复用户名
+            const nameInp = document.getElementById("username");
+            if (nameInp) {
+                const saveName = localStorage.getItem("userName");
+                if (saveName) nameInp.value = saveName;
+                nameInp.addEventListener("blur", () => {
+                    localStorage.setItem("userName", nameInp.value.trim() || "用户名");
+                });
+            }
+        };
+    </script>
+
+</body>
+</html>

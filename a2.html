@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>进制转换器</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; }
+        .container { max-width: 400px; margin: 0 auto; }
+        input, select, button { width: 100%; padding: 0.75rem; margin: 0.5rem 0; border: 1px solid #ddd; border-radius: 0.25rem; box-sizing: border-box; }
+        button { background-color: #4CAF50; color: white; border: none; cursor: pointer; }
+        .result { 
+            margin-top: 1rem; 
+            padding: 1rem; 
+            background-color: #f5f5f5; 
+            border-radius: 0.25rem;
+            border: 2px solid #4CAF50;
+            animation: bounce-in 0.5s;
+        }
+        @keyframes bounce-in {
+            0% { transform: scale(0); opacity: 0; }
+            60% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>进制转换器</h2>
+        <input type="text" id="number" placeholder="输入数字">
+        <select id="fromBase">
+            <option value="2">二进制</option>
+            <option value="8">八进制</option>
+            <option value="10" selected>十进制</option>
+            <option value="16">十六进制</option>
+        </select>
+        <select id="toBase">
+            <option value="2">二进制</option>
+            <option value="8">八进制</option>
+            <option value="10" selected>十进制</option>
+            <option value="16">十六进制</option>
+        </select>
+        <button onclick="convert()">转换</button>
+        <div class="result" id="result"></div>
+    </div>
+    <script>
+        function convert() {
+            try {
+                const num = document.getElementById('number').value.trim();
+                const fromBase = parseInt(document.getElementById('fromBase').value);
+                const toBase = parseInt(document.getElementById('toBase').value);
+                
+                if (!num) return;
+                
+                const decimal = parseInt(num, fromBase);
+                const result = decimal.toString(toBase).toUpperCase();
+                
+                const resultEl = document.getElementById('result');
+                resultEl.textContent = `转换结果: ${result}`;
+                resultEl.style.animation = 'none';
+                resultEl.offsetHeight; // 触发重绘
+                resultEl.style.animation = 'bounce-in 0.5s';
+            } catch (error) {
+                document.getElementById('result').textContent = '输入无效';
+            }
+        }
+    </script>
+</body>
+</html>
+    

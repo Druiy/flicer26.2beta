@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>加载页</title>
+    <style>
+        .loader-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fff; /* 固定白屏背景 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #0078d7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none; /* 默认隐藏加载圈 */
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="loader-container" id="loaderContainer">
+        <div class="loader" id="loader"></div>
+    </div>
+
+    <script>
+        window.addEventListener('load', function() {
+            const loader = document.getElementById('loader');
+            const lastLoadTime = localStorage.getItem('lastLoaderTime');
+            const currentTime = new Date().getTime();
+            const oneMinute = 60 * 1000;
+            const whiteScreenJumpDelay = 1000; // 白屏状态下1秒跳转
+            const loadingJumpDelay = 2000; // 显示加载圈时保持2秒跳转
+
+            // 控制加载圈显示与跳转延迟
+            if (!lastLoadTime || currentTime - lastLoadTime > oneMinute) {
+                loader.style.display = 'block'; // 显示加载圈
+                localStorage.setItem('lastLoaderTime', currentTime);
+                // 显示加载圈时，2秒后跳转
+                setTimeout(() => window.location.replace('index2.html'), loadingJumpDelay);
+            } else {
+                // 白屏状态，1秒后跳转
+                setTimeout(() => window.location.replace('index2.html'), whiteScreenJumpDelay);
+            }
+        });
+    </script>
+</body>
+</html>

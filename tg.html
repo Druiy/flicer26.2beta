@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Druiy网络工作室</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .intro-container {
+            background-color: #ffffff;
+            border: 1px solid #eee;
+            border-radius: 0;
+            padding: 40px 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            max-width: 500px;
+            width: 100%;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 1.5s ease forwards;
+        }
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .intro-title {
+            color: #000000;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+            letter-spacing: 1px;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: titleIn 1s ease 0.3s forwards;
+        }
+        @keyframes titleIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .intro-content {
+            color: #222222;
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 15px;
+            text-align: justify;
+            opacity: 0;
+            transform: translateX(-10px);
+            animation: textIn 0.8s ease forwards;
+        }
+        .intro-content:nth-of-type(1) { animation-delay: 0.5s; }
+        .intro-content:nth-of-type(2) { animation-delay: 0.7s; }
+        .intro-content:nth-of-type(3) { animation-delay: 0.9s; }
+
+        @keyframes textIn {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .intro-signature {
+            color: #000000;
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 30px;
+            text-align: right;
+            opacity: 0;
+            animation: signIn 1s ease 1.1s forwards;
+        }
+        @keyframes signIn {
+            to {
+                opacity: 1;
+            }
+        }
+        .btn-box {
+            margin-top: 35px;
+            display: flex;
+            justify-content: center;
+            position: relative;
+            opacity: 0;
+            animation: btnIn 1s ease 1.3s forwards;
+        }
+        @keyframes btnIn {
+            to {
+                opacity: 1;
+            }
+        }
+        .contact-btn {
+            padding: 10px 24px;
+            border: 1px solid #000;
+            background: #fff;
+            color: #000;
+            border-radius: 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .contact-btn:hover {
+            background: #000;
+            color: #fff;
+        }
+
+        /* 悬浮弹出提示框 */
+        .tip-box {
+            position: absolute;
+            top: 45px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: #000;
+            color: #fff;
+            padding: 12px 20px;
+            font-size: 14px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.2,1,0.3,1);
+        }
+        /* 鼠标悬浮时弹出 */
+        .btn-box:hover .tip-box {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="intro-container">
+        <h1 class="intro-title">Druiy Studio</h1>
+        <p class="intro-content">热衷于DIY，擅长ESP32、Arduino等硬件项目，同时深耕网页前端与CAD领域。</p>
+     
+        <p class="intro-content">始终保持对新技术的好奇与热爱，不断学习、实践、迭代，在创新的道路上稳步前行。</p>
+        
+        <p class="intro-content">如果你也喜欢，欢迎加入我们，我们等待着你的到来！</p>
+        
+        <div class="intro-signature">—— Druiy</div>
+
+        <div class="btn-box">
+            <button class="contact-btn">我的联系方式</button>
+            <!-- 悬浮弹出的文字框 在这里改内容 -->
+            <div class="tip-box">邮箱：dongfang26k@163.com</div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('scroll', () => {
+            const container = document.querySelector('.intro-container');
+            const scrollY = window.scrollY;
+            if (scrollY > 50) {
+                container.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.12)';
+                container.style.transform = 'translateY(-5px)';
+                container.style.transition = 'all 0.5s ease';
+            } else {
+                container.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.08)';
+                container.style.transform = 'translateY(0)';
+            }
+        });
+    </script>
+</body>
+</html>

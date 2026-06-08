@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关于 Flicer</title>
+    <style>
+        /* 全局重置 & 大厂通用无衬线字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #ffffff;
+            color: #111827;
+            line-height: 1.8;
+            overflow-x: hidden;
+        }
+
+        /* 全局丝滑渐入动画 - 大厂页面标配 */
+        @keyframes smoothFadeUp {
+            0% {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade {
+            opacity: 0;
+            animation: smoothFadeUp 0.8s ease-out forwards;
+        }
+
+        /* 顶部全局容器 居中窄版 大厂阅读宽度 */
+        .wrap {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 80px 24px;
+        }
+
+        /* 主标题 - 极简大字号 无装饰 */
+        .main-title {
+            font-size: 42px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #111827;
+            margin-bottom: 60px;
+            animation-delay: 0.1s;
+        }
+
+        /* 分割模块 间距规范 大厂留白逻辑 */
+        .section {
+            margin-bottom: 64px;
+            animation-delay: 0.2s;
+        }
+
+        /* 模块小标题 */
+        .sub-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 20px;
+            border-left: 3px solid #2563eb;
+            padding-left: 16px;
+        }
+
+        /* 应用介绍正文 */
+        .desc {
+            font-size: 16px;
+            color: #4b5563;
+            line-height: 2;
+        }
+
+        /* 功能模块 极简网格 无花哨卡片 */
+        .func-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            margin-top: 32px;
+        }
+
+        .func-item {
+            padding: 24px;
+            background: #f9fafb;
+            border-radius: 16px;
+            transition: all 0.35s ease;
+        }
+
+        .func-item:hover {
+            background: #f3f4f6;
+            transform: translateY(-6px);
+        }
+
+        .func-item h4 {
+            font-size: 17px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .func-item p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        /* 作者信息 横向极简排版 */
+        .author-box {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 28px;
+            background: #f9fafb;
+            border-radius: 16px;
+            margin-top: 12px;
+        }
+
+        .avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            object-fit: cover;
+            animation-delay: 0.4s;
+        }
+
+        .author-text h4 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 4px;
+        }
+
+        .author-text p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        /* 底部页脚 大厂居中极简风格 */
+        footer {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 40px 24px 60px;
+            border-top: 1px solid #e5e7eb;
+            text-align: center;
+        }
+
+        .footer-link a {
+            font-size: 15px;
+            color: #2563eb;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer-link a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+
+        .copyright {
+            margin-top: 16px;
+            font-size: 13px;
+            color: #9ca3af;
+        }
+
+        /* 手机端自适应 自动变成单列 */
+        @media (max-width: 520px) {
+            .func-grid {
+                grid-template-columns: 1fr;
+            }
+            .main-title {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <!-- 主标题 -->
+        <h1 class="main-title animate-fade">关于 Flicer</h1>
+
+        <!-- 应用介绍模块 -->
+        <div class="section animate-fade">
+            <h2 class="sub-title">应用简介</h2>
+            <p class="desc">
+                Flicer 是一款轻量工具箱，界面极简无广告。依托高性能 API 实现强大能力，已部署于 GitHub 可通过链接直接访问，全浏览器内核、全设备完美适配。
+            </p>
+
+            <!-- 功能网格 -->
+            <div class="func-grid">
+                <div class="func-item">
+                    <h4>进制转换器</h4>
+                    <p>支持多进制快速换算，简洁高效实用。</p>
+                </div>
+                <div class="func-item">
+                    <h4>AI 智能工具</h4>
+                    <p>集成 AI 绘画与智能对话一体化能力。</p>
+                </div>
+                <div class="func-item">
+                    <h4>休闲娱乐工具</h4>
+                    <p>随机萌宠推送，随时收获治愈瞬间。</p>
+                </div>
+                <div class="func-item">
+                    <h4>实用小工具</h4>
+                    <p>随机选择器等效率工具合集。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 作者模块 -->
+        <div class="section animate-fade">
+            <h2 class="sub-title">开发作者</h2>
+            <div class="author-box">
+                <img src="sc.png" alt="作者头像" class="avatar animate-fade">
+                <div class="author-text">
+                    <h4>Druiy</h4>
+                    <p>不畏将来，不念过去</p>
+                    <p>2025.11.18</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部版权 -->
+    <footer>
+        <div class="footer-link">
+            <a href="https://space.bilibili.com/1303008251?spm_id_from=333.1007.0.0" target="_blank">点我前往作者的B站主页</a>
+        </div>
+        <div class="copyright">© 2025-2026,Druiy Studio. All rights reserved.</div>
+    </footer>
+</body>
+</html>

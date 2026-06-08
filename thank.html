@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鸣谢</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f7f9fc;
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* 四叶草装饰 四角固定 */
+        .clover {
+            position: fixed;
+            font-size: 26px;
+            opacity: 0.65;
+            pointer-events: none;
+        }
+        .c1 { top: 30px; left: 30px; }
+        .c2 { top: 30px; right: 30px; }
+        .c3 { bottom: 30px; left: 30px; }
+        .c4 { bottom: 30px; right: 30px; }
+
+        /* 主内容容器 */
+        .thank-box {
+            text-align: center;
+            z-index: 10;
+        }
+
+        /* 标题 */
+        .main-title {
+            font-size: 30px;
+            color: #2d3748;
+            letter-spacing: 8px;
+            margin-bottom: 50px;
+            opacity: 0;
+            animation: fadeUp 1s ease forwards;
+        }
+
+        /* 鸣谢条目 可交互 */
+        .item {
+            width: 320px;
+            padding: 16px 20px;
+            margin: 12px auto;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0;
+            animation: fadeUp 1s ease forwards;
+        }
+        .item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.07);
+        }
+
+        .txt-pink { color: #f472b6; }
+        .txt-red  { color: #ef4444; }
+        .txt-gold { color: #caa842; }
+
+        /* 底部文字 */
+        .foot {
+            margin-top: 50px;
+            font-size: 15px;
+            color: #718096;
+            opacity: 0;
+            animation: fadeUp 1s ease 1.2s forwards;
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 彩带粒子 */
+        .ribbon {
+            position: absolute;
+            width: 6px;
+            height: 20px;
+            border-radius: 3px;
+            opacity: 0.7;
+            pointer-events: none;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 四角四叶草装饰 -->
+    <div class="clover c1">🍀</div>
+    <div class="clover c2">🍀</div>
+    <div class="clover c3">🍀</div>
+    <div class="clover c4">🍀</div>
+
+    <div class="thank-box">
+        <h2 class="main-title">鸣谢</h2>
+
+        <div class="item" style="animation-delay:0.2s;">
+            <div class="txt-pink"> @Druiy为爱发电</div>
+        </div>
+        <div class="item" style="animation-delay:0.4s;">
+            <div class="txt-pink"> @。文案设计</div>
+        </div>
+        <div class="item" style="animation-delay:0.6s;">
+            <div class="txt-red">开发工具：WEBCAT / VSCODE</div>
+        </div>
+        <div class="item" style="animation-delay:0.8s;">
+            <div class="txt-gold">AI 优化:豆包/DeepSeek</div>
+        </div>
+
+        <div class="foot">谨向各位贡献者及单位致以感谢</div>
+    </div>
+
+    <!-- 音频保留 -->
+    <h1 id="playPrompt" style="display: none;"></h1>
+    <audio id="BGM" autoplay loop>
+        <source src="b.mp3" type="audio/mpeg">
+
+    <script>
+        // 生成彩带飘落
+        function createRibbon() {
+            const colors = ['#f472b6','#60a5fa','#4ade80','#facc15','#a78bfa'];
+            const rib = document.createElement('div');
+            rib.classList.add('ribbon');
+            rib.style.left = Math.random() * 100 + 'vw';
+            rib.style.background = colors[Math.floor(Math.random() * colors.length)];
+            rib.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            document.body.appendChild(rib);
+            setTimeout(()=> rib.remove(),7000);
+        }
+        setInterval(createRibbon,200);
+
+        // 音频逻辑
+        window.addEventListener('load', function () {
+            var audio = document.getElementById('BGM');
+            var playPrompt = document.getElementById('playPrompt');
+            var storedTime = sessionStorage.getItem('audioTime');
+
+            playPrompt.style.display = 'block';
+            playPrompt.addEventListener('click', function () {
+                if (storedTime) {
+                    audio.currentTime = parseFloat(storedTime);
+                }
+                audio.play();
+                playPrompt.style.display = 'none';
+            });
+        });
+
+        const audio = document.getElementById('BGM');
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'hidden') {
+                audio.pause();
+            } else if (document.visibilityState === 'visible') {
+                audio.play();
+            }
+        });
+    </script>
+</body>
+</html>

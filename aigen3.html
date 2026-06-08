@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLM-4-Flash</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif}
+        :root{
+            --bg:#f0f2f5;
+            --card:#fff;
+            --text:#333;
+            --border:#eee;
+            --userBg:#0078d7;
+            --aiBg:#fff;
+            --radius:10px;
+        }
+        .dark{
+            --bg:#121212;
+            --card:#1e1e1e;
+            --text:#eee;
+            --border:#333;
+            --userBg:#1783cc;
+            --aiBg:#252525;
+        }
+        body{background:var(--bg);color:var(--text);padding:60px 0 80px;transition:0.3s}
+
+        /* 顶部导航 */
+        .top-bar{
+            position:fixed;top:0;left:0;width:100%;
+            background:var(--card);border-bottom:1px solid var(--border);
+            padding:12px 15px;display:flex;align-items:center;justify-content:space-between;
+            z-index:99;
+        }
+        .model-name{
+            font-size:15px;font-weight:bold;color:var(--text);
+        }
+        .top-btns{
+            display:flex;gap:10px;
+        }
+        .top-bar button{
+            padding:6px 10px;border-radius:6px;border:none;
+            background:var(--border);color:var(--text);cursor:pointer;
+            font-size:14px;
+        }
+
+        /* 美化自定义确认弹窗 */
+        .confirm-mask{
+            position:fixed;inset:0;background:rgba(0,0,0,0.5);
+            display:none;align-items:center;justify-content:center;z-index:100;
+        }
+        .confirm-mask.show{display:flex;}
+        .confirm-box{
+            width:85%;max-width:320px;background:var(--card);
+            border-radius:12px;padding:25px;text-align:center;
+            box-shadow:0 8px 24px rgba(0,0,0,0.15);
+        }
+        .confirm-box p{
+            font-size:15px;color:var(--text);margin-bottom:20px;
+        }
+        .confirm-btns{
+            display:flex;gap:12px;
+        }
+        .confirm-btns button{
+            flex:1;padding:9px;border-radius:8px;border:none;font-size:14px;cursor:pointer;
+        }
+        .btn-cancel{background:var(--border);color:var(--text)}
+        .btn-ok{background:#0078d7;color:white}
+
+        .chat{max-width:550px;margin:0 auto;padding:0 20px}
+        /* 缩小对话框圆角 */
+        .msg{margin:10px 0;padding:15px;border-radius:var(--radius);max-width:70%;font-size:16px;word-wrap:break-word}
+        .user{background:var(--userBg);color:white;margin-left:auto}
+        .ai{background:var(--aiBg);border:1px solid var(--border)}
+        .loading{opacity:0.7}
+
+        .input-area{position:fixed;bottom:0;width:100%;padding:15px;background:var(--card);border-top:1px solid var(--border)}
+        .input-group{max-width:600px;margin:0 auto;display:flex;gap:10px}
+        #txt{flex:1;height:50px;padding:0 15px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:var(--bg);color:var(--text)}
+        #send{width:100px;height:50px;background:#0078d7;color:white;border:none;border-radius:10px;cursor:pointer}
+    </style>
+</head>
+<body>
+    <!-- 顶部栏：左模型名 右按钮 -->
+    <div class="top-bar">
+        <div class="model-name">GLM-4-Flash</div>
+        <div class="top-btns">
+            <button id="btnClear">删除对话</button>
+            <button id="btnMode">夜间模式</button>
+        </div>
+    </div>
+
+    <!-- 美化确认弹窗 -->
+    <div class="confirm-mask" id="confirmMask">
+        <div class="confirm-box">
+            <p>确定要清空所有聊天记录吗？</p>
+            <div class="confirm-btns">
+                <button class="btn-cancel" id="cancelConfirm">取消</button>
+                <button class="btn-ok" id="okConfirm">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 聊天区域 -->
+    <div class="chat" id="chat"></div>
+
+    <!-- 输入区域 -->
+    <div class="input-area">
+        <div class="input-group">
+            <input type="text" id="txt" placeholder="在这里输入内容...">
+            <button id="send">发送</button>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat');
+        const inputTxt = document.getElementById('txt');
+        const confirmMask = document.getElementById('confirmMask');
+
+        // ========== 在这里填你的智谱Key ==========
+        const GLM_KEY = "c7e30d4addd6469fb113982e2eda18c3.dAfQevVDHfaYcTzL";
+        const modelName = "glm-4-flash";
+        const apiUrl = "https://open.bigmodel.cn/api/paas/v4/chat/completions";
+        // =========================================
+
+        let isDark = localStorage.getItem('darkMode') === '1';
+        let chatHistory = JSON.parse(localStorage.getItem('chatList')) || [];
+        let streamDom = null;
+
+        // 夜间模式初始化
+        if(isDark){
+            document.body.classList.add('dark');
+            document.getElementById('btnMode').innerText = "日间模式";
+        }
+
+        // 渲染聊天列表
+        function renderChat(){
+            chatBox.innerHTML = "";
+            if(chatHistory.length === 0){
+                addMsgDom("请输入内容，开始对话", "ai");
+                return;
+            }
+            chatHistory.forEach(item=>{
+                addMsgDom(item.text, item.type);
+            });
+            scrollBottom();
+        }
+        function addMsgDom(text,type){
+            let div = document.createElement('div');
+            div.className = `msg ${type}`;
+            div.innerText = text;
+            chatBox.appendChild(div);
+            scrollBottom();
+            return div;
+        }
+        function scrollBottom(){
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        function saveChat(){
+            localStorage.setItem('chatList', JSON.stringify(chatHistory));
+        }
+
+        // 流式输出
+        async function sendMsg(){
+            let text = inputTxt.value.trim();
+            if(!text)return;
+
+            chatHistory.push({type:"user",text});
+            saveChat();
+            renderChat();
+            inputTxt.value = "";
+
+            // 创建AI空气泡，准备流式打字
+            streamDom = addMsgDom("", "ai loading");
+
+            try{
+                const res = await fetch(apiUrl,{
+                    method:"POST",
+                    headers:{
+                        "Content-Type":"application/json",
+                        "Authorization":"Bearer "+GLM_KEY
+                    },
+                    body:JSON.stringify({
+                        model:modelName,
+                        messages:[{role:"user",content:text}],
+                        temperature:0.7,
+                        stream:true
+                    })
+                });
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = "";
+
+                while(true){
+                    const {done,value} = await reader.read();
+                    if(done) break;
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split("\n").filter(line=>line.startsWith("data:"));
+                    for(let line of lines){
+                        let jsonStr = line.replace("data:","").trim();
+                        if(!jsonStr || jsonStr === "[DONE]") continue;
+                        try{
+                            let json = JSON.parse(jsonStr);
+                            let content = json.choices?.[0]?.delta?.content || "";
+                            if(content){
+                                fullText += content;
+                                streamDom.innerText = fullText;
+                                scrollBottom();
+                            }
+                        }catch(e){}
+                    }
+                }
+
+                streamDom.classList.remove('loading');
+                chatHistory.push({type:"ai",text:fullText});
+                saveChat();
+            }catch(e){
+                streamDom.innerText = "请求失败，请检查Key或网络";
+                streamDom.classList.remove('loading');
+                chatHistory.push({type:"ai",text:streamDom.innerText});
+                saveChat();
+            }
+        }
+
+        // 美化删除弹窗
+        document.getElementById('btnClear').onclick = function(){
+            confirmMask.classList.add('show');
+        };
+        document.getElementById('cancelConfirm').onclick = function(){
+            confirmMask.classList.remove('show');
+        };
+        document.getElementById('okConfirm').onclick = function(){
+            chatHistory = [];
+            saveChat();
+            renderChat();
+            confirmMask.classList.remove('show');
+        };
+
+        // 夜间模式
+        document.getElementById('btnMode').onclick = function(){
+            isDark = !isDark;
+            if(isDark){
+                document.body.classList.add('dark');
+                this.innerText = "日间";
+                localStorage.setItem('darkMode','1');
+            }else{
+                document.body.classList.remove('dark');
+                this.innerText = "夜间";
+                localStorage.setItem('darkMode','0');
+            }
+        };
+
+        // 回车发送
+        inputTxt.addEventListener('keydown',e=>{
+            if(e.key === 'Enter') sendMsg();
+        });
+        document.getElementById('send').onclick = sendMsg;
+
+        renderChat();
+    </script>
+</body>
+</html>

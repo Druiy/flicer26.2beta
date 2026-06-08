@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title></title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f5f3ff; padding: 20px; font-family: sans-serif; }
+        .pet-container { 
+            max-width: 450px; 
+            margin: 0 auto; 
+            text-align: center; 
+        }
+        h1 { font-size: 24px; color: #6d28d9; margin-bottom: 22px; }
+        .control-group { margin-bottom: 25px; display: flex; gap: 10px; }
+        #petType { 
+            flex: 1; 
+            padding: 12px; 
+            border: 1px solid #e9d5ff; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            background: white; 
+            outline: none; 
+        }
+        #getPetBtn { 
+            padding: 12px 20px; 
+            background: #6d28d9; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            cursor: pointer; 
+        }
+        #getPetBtn:hover { background: #5b21b6; }
+        #petImage { 
+            width: 100%; 
+            height: auto; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08); 
+            display: none; 
+        }
+        .loading { color: #6b7280; font-size: 18px; margin-top: 80px; }
+    </style>
+</head>
+<body>
+    <div class="pet-container">
+        <h1>随机吸猫吸狗</h1>
+        <div class="control-group">
+            <select id="petType">
+                <option value="cat">猫咪</option>
+                <option value="dog">狗狗</option>
+
+            </select>
+            <button id="getPetBtn" onclick="getRandomPet()">获取萌宠</button>
+        </div>
+        <div id="loadingTip" class="loading">选择萌宠类型，点击按钮获取图片~</div>
+        <img id="petImage" alt="可爱萌宠">
+    </div>
+
+    <script>
+        function getRandomPet() {
+            const petType = document.getElementById("petType").value;
+            const petImg = document.getElementById("petImage");
+            const loadingTip = document.getElementById("loadingTip");
+
+            // 显示加载状态
+            loadingTip.textContent = `正在寻找可爱的${getPetName(petType)}...请耐心等待🌷有概率显示已经出现过的图片，为正常现象。请勿连续获取，且保持畅通的网络连接，以免API调用超时`;
+            petImg.style.display = "none";
+
+            // 调用稳定的萌宠API（无需密钥，支持多类型）
+            let apiUrl;
+            switch(petType) {
+                case "cat":
+                    apiUrl = "https://api.thecatapi.com/v1/images/search"; // 猫咪API
+                    break;
+                case "dog":
+                    apiUrl = "https://dog.ceo/api/breeds/image/random"; // 狗狗API
+                    break;
+                default:
+                    apiUrl = `https://placekitten.com/400/500?random=${Math.random()}`; // 其他萌宠用占位图（稳定兜底）
+                    loadStaticPetImg(apiUrl, petType);
+                    return;
+            }
+
+            // 发起API请求
+            fetch(apiUrl)
+                .then(response => {
+                    if (!response.ok) throw new Error("加载失败");
+                    return petType === "cat" ? response.json() : response.json();
+                })
+                .then(data => {
+                    // 解析不同API的图片地址
+                    const imgUrl = petType === "cat" ? data[0].url : data.message;
+                    // 加载并显示图片
+                    petImg.src = imgUrl;
+                    petImg.onload = () => {
+                        loadingTip.textContent = "";
+                        petImg.style.display = "block";
+                    };
+                })
+                .catch(error => {
+                    // 失败时用兜底图，确保体验不中断
+                    const fallbackUrl = `https://placekitten.com/400/500?random=${Math.random()}`;
+                    loadStaticPetImg(fallbackUrl, petType);
+                    console.error(error);
+                });
+        }
+
+        // 加载静态兜底萌宠图（确保永远有图显示）
+        function loadStaticPetImg(url, petType) {
+            const petImg = document.getElementById("petImage");
+            const loadingTip = document.getElementById("loadingTip");
+            
+            petImg.src = url;
+            petImg.onload = () => {
+                loadingTip.textContent = `找到${getPetName(petType)}啦～`;
+                petImg.style.display = "block";
+            };
+        }
+
+        // 获取萌宠中文名称（优化显示）
+        function getPetName(type) {
+            const nameMap = { cat: "猫咪", dog: "狗狗", rabbit: "兔子", bird: "小鸟", hamster: "仓鼠" };
+            return nameMap[type] || "萌宠";
+        }
+    </script>
+</body>
+</html>

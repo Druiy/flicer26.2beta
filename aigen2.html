@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>DeepSeek</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        tags: 'none'
+      },
+      options: {
+        ignoreHtmlClass: 'no-mathjax',
+        processHtmlClass: 'math'
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script" async></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          borderRadius: { sm: '4px' },
+          colors: { primary: '#1677FF' },
+          fontFamily: ['system-ui', 'sans-serif']
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .bubble-appear { opacity: 0; transform: translateY(8px); animation: bubbleAppear 0.3s ease forwards; }
+      .stream-text { animation: streamFade 0.15s ease; }
+      .thinking-text { display: flex; align-items: center; gap: 2px; color: #6b7280; font-size: 14px; }
+      .thinking-text .dot { animation: dotBounce 1.4s infinite ease-in-out both; display: inline-block; width: 4px; height: 4px; background: #9ca3af; border-radius: 50%; margin: 0 1px; }
+      .thinking-text .dot:nth-child(2) { animation-delay: -0.32s; }
+      .thinking-text .dot:nth-child(3) { animation-delay: -0.16s; }
+      .thinking-text .dot:nth-child(4) { animation-delay: 0s; }
+      .modal-fade { animation: fadeIn 0.25s ease; }
+      .dialog-scale { animation: scaleQ 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+      .custom-dropdown { position: relative; }
+      .dropdown-menu { position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: white; border: 1px solid #e5e7eb; border-radius: 4px; box-shadow: 0 3px 10px rgba(0,0,0,0.15); z-index: 10; overflow: hidden; opacity: 0; transform: scale(0.95); transform-origin: top center; transition: all 0.25s cubic-bezier(0.68, -0.55, 0.27, 1.55); pointer-events: none; }
+      .dropdown-menu.open { opacity: 1; transform: scale(1); pointer-events: auto; }
+      .dropdown-item { padding: 8px 12px; font-size: 14px; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; }
+      .dropdown-item:hover { background: #f3f4f6; transform: scale(1.02); }
+      .dropdown-item.active { background: #e6f7ff; color: #1677FF; }
+      .code-block-wrapper { margin: 10px 0; border-radius: 6px; overflow: hidden; border: 1px solid #e5e7eb; background: #fafafa; transition: all 0.2s ease; }
+      .dark .code-block-wrapper { border-color: #2a2a2a; background: #0a0a0a; }
+      .code-block-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #f0f0f0; border-bottom: 1px solid #e5e7eb; font-size: 12px; user-select: none; }
+      .dark .code-block-header { background: #111; border-bottom-color: #2a2a2a; color: #ccc; }
+      .code-lang-tag { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #555; background: #e0e0e0; padding: 2px 8px; border-radius: 3px; }
+      .dark .code-lang-tag { color: #aaa; background: #222; }
+      .code-block-actions { display: flex; gap: 4px; }
+      .code-btn { font-size: 11px; padding: 4px 10px; border-radius: 3px; cursor: pointer; border: none; font-weight: 500; transition: all 0.18s ease; display: flex; align-items: center; gap: 4px; }
+      .copy-btn { background: #e8e8e8; color: #444; }
+      .copy-btn:hover { background: #d5d5d5; transform: scale(1.03); }
+      .copy-btn.copied { background: #d1fae5; color: #065f46; }
+      .dark .copy-btn { background: #1a1a1a; color: #bbb; }
+      .dark .copy-btn:hover { background: #2a2a2a; }
+      .dark .copy-btn.copied { background: #064e3b; color: #a7f3d0; }
+      .preview-btn { background: #1677FF; color: #fff; }
+      .preview-btn:hover { background: #1259cc; transform: scale(1.03); box-shadow: 0 2px 8px rgba(22,119,255,0.3); }
+      .dark .preview-btn:hover { box-shadow: 0 2px 12px rgba(22,119,255,0.5); }
+      .code-block-body { padding: 10px 14px; overflow-x: auto; max-height: 400px; overflow-y: auto; }
+      .code-block-body pre { margin: 0; font-family: 'SF Mono', 'Fira Code', 'Fira Mono', 'Roboto Mono', 'Menlo', 'Courier New', monospace; font-size: 13px; line-height: 1.6; white-space: pre; color: #1a1a2e; }
+      .dark .code-block-body pre { color: #e0e0e0; }
+      .preview-modal-mask { animation: fadeIn 0.2s ease; }
+      .preview-modal-content { animation: scaleQ 0.28s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+    }
+    @keyframes bubbleAppear { to { opacity: 1; transform: translateY(0); } }
+    @keyframes streamFade { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+    @keyframes dotBounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.6; } 40% { transform: scale(1); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes scaleQ { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+    * { border-radius: 4px !important; }
+    html.dark body { @apply bg-black text-gray-100; }
+    html.dark .chat-container>div .bg-white { @apply bg-black border border-gray-800; }
+    html.dark header, html.dark .fixed.bottom-0 { @apply bg-black border-gray-900; }
+    html.dark input, html.dark textarea { @apply bg-black border-gray-800 text-white; }
+    html.dark .modal-mask>div { @apply bg-black text-white border border-gray-800; }
+    html.dark .dropdown-menu { background: #000000; border-color: #222222; }
+    html.dark .dropdown-item:hover { background: #111111; }
+    html.dark .dropdown-item.active { background: #050505; color: #1677FF; }
+    mjx-container { overflow-x: auto; overflow-y: hidden; margin: 0.5em 0; }
+    #previewIframe { width: 100%; height: 100%; border: none; background: #fff; border-radius: 0 0 6px 6px; }
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+    .dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #4b5563; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-black dark:text-gray-100 min-h-screen flex flex-col">
+
+  <header class="bg-white dark:bg-black shadow-sm sticky top-0 z-10 border-b dark:border-gray-900">
+    <div class="w-full max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <h1 class="text-lg font-bold text-primary">DeepSeek</h1>
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" class="px-3 py-1.5 rounded-sm bg-gray-100 dark:bg-gray-900 hover:bg-gray-200 dark:hover:bg-gray-800 text-sm">
+          <span class="light-icon"><i class="fa fa-moon-o"></i></span>
+          <span class="dark-icon hidden"><i class="fa fa-sun-o"></i></span>
+        </button>
+        <button id="settingBtn" class="px-3 py-1.5 rounded-sm bg-gray-100 dark:bg-gray-900 hover:bg-gray-200 dark:hover:bg-gray-800 text-sm">设置</button>
+        <button id="clearBtn" class="px-3 py-1.5 rounded-sm bg-gray-100 dark:bg-gray-900 hover:bg-gray-200 dark:hover:bg-gray-800 text-sm">清空对话</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-3xl mx-auto px-3 py-4 flex flex-col">
+    <div id="chatContainer" class="chat-container flex-1 overflow-y-auto space-y-3 pb-24 scrollbar-thin"></div>
+  </main>
+
+  <div class="fixed bottom-0 left-0 right-0 bg-white dark:bg-black border-t dark:border-gray-900 px-3 py-3">
+    <div class="w-full max-w-3xl mx-auto flex items-center gap-3">
+      <textarea id="userInput" placeholder="输入你的问题..." rows="1" class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-800 focus:border-primary focus:ring-1 focus:ring-primary resize-none outline-none text-sm dark:bg-black dark:text-white"></textarea>
+      <button id="sendBtn" class="px-4 py-2 bg-primary text-white hover:bg-primary/90 text-sm whitespace-nowrap transition-colors">发送</button>
+    </div>
+  </div>
+
+  <div id="settingModal" class="fixed inset-0 modal-mask modal-fade hidden items-center justify-center z-50" style="background: rgba(0,0,0,0.4);">
+    <div class="dialog-scale bg-white dark:bg-black w-full max-w-md p-5 shadow-xl mx-4 border dark:border-gray-800">
+      <h3 class="text-lg font-bold mb-4">DeepSeek 全局设置</h3>
+      <div class="mb-4">
+        <label class="block text-sm mb-1">API Key</label>
+        <input type="text" id="apiKeyInput" placeholder="sk- 开头密钥" class="w-full px-3 py-2 border outline-none focus:border-primary dark:bg-black dark:border-gray-800">
+      </div>
+      <div class="mb-5">
+        <label class="block text-sm mb-1">选择模型</label>
+        <div class="custom-dropdown">
+          <button id="modelToggle" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-800 text-left bg-white dark:bg-black focus:border-primary outline-none flex items-center justify-between">
+            <span id="modelText">V4 Pro 模型</span>
+            <i class="fa fa-chevron-down text-xs text-gray-500"></i>
+          </button>
+          <div id="modelMenu" class="dropdown-menu">
+            <div class="dropdown-item active" data-value="deepseek-v4-pro">V4 Pro 模型</div>
+            <div class="dropdown-item" data-value="deepseek-v4-flash">V4 Flash 模型</div>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3">
+        <button id="cancelSetBtn" class="px-4 py-2 bg-gray-200 dark:bg-gray-900 hover:bg-gray-300 dark:hover:bg-gray-800">取消</button>
+        <button id="saveSetBtn" class="px-4 py-2 bg-primary text-white hover:bg-primary/90">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastDialog" class="fixed inset-0 modal-mask modal-fade hidden items-center justify-center z-[60]" style="background: rgba(0,0,0,0.3);">
+    <div class="dialog-scale bg-white dark:bg-black rounded-sm px-6 py-4 shadow-xl max-w-xs text-center border dark:border-gray-800">
+      <p id="toastText" class="text-sm dark:text-gray-100"></p>
+      <button id="toastClose" class="mt-3 px-4 py-1.5 bg-primary text-white text-sm rounded-sm">确定</button>
+    </div>
+  </div>
+
+  <div id="previewModal" class="fixed inset-0 preview-modal-mask hidden items-center justify-center z-[55]" style="background: rgba(0,0,0,0.55);">
+    <div class="preview-modal-content bg-white dark:bg-black w-full h-full md:w-[92vw] md:h-[92vh] md:max-w-5xl md:max-h-[90vh] flex flex-col shadow-2xl border dark:border-gray-800 md:rounded-lg overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b dark:border-gray-800 bg-gray-50 dark:bg-black shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="font-semibold text-sm flex items-center gap-2"><i class="fa fa-eye text-primary"></i> 代码预览</span>
+          <span id="previewLangTag" class="text-xs bg-gray-200 dark:bg-gray-800 px-2 py-0.5 rounded-sm text-gray-600 dark:text-gray-300"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="editCodeBtn" class="px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-900 hover:bg-gray-200 dark:hover:bg-gray-800 flex items-center gap-1 transition-colors" title="将代码填入输入框"><i class="fa fa-pencil"></i> 编辑</button>
+          <button id="closePreviewBtn" class="px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-900 hover:bg-gray-200 dark:hover:bg-gray-800 flex items-center gap-1 transition-colors"><i class="fa fa-times"></i> 关闭</button>
+        </div>
+      </div>
+      <div class="flex-1 min-h-0 bg-white dark:bg-gray-100">
+        <iframe id="previewIframe" sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-popups" title="代码预览"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const API_URL = "https://api.deepseek.com/v1/chat/completions";
+      const chatContainer = document.getElementById("chatContainer");
+      const userInput = document.getElementById("userInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const settingBtn = document.getElementById("settingBtn");
+      const settingModal = document.getElementById("settingModal");
+      const apiKeyInput = document.getElementById("apiKeyInput");
+      const saveSetBtn = document.getElementById("saveSetBtn");
+      const cancelSetBtn = document.getElementById("cancelSetBtn");
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      const modelToggle = document.getElementById("modelToggle");
+      const modelMenu = document.getElementById("modelMenu");
+      const modelText = document.getElementById("modelText");
+      const modelItems = document.querySelectorAll(".dropdown-item");
+      const toastDialog = document.getElementById("toastDialog");
+      const toastText = document.getElementById("toastText");
+      const toastClose = document.getElementById("toastClose");
+      const previewModal = document.getElementById("previewModal");
+      const previewIframe = document.getElementById("previewIframe");
+      const closePreviewBtn = document.getElementById("closePreviewBtn");
+      const previewLangTag = document.getElementById("previewLangTag");
+      const editCodeBtn = document.getElementById("editCodeBtn");
+
+      let isLoading = false;
+      let DEEPSEEK_API_KEY = localStorage.getItem('deepseek_api_key') || '';
+      let CURRENT_MODEL = localStorage.getItem('deepseek_model') || 'deepseek-v4-pro';
+      if (!['deepseek-v4-pro', 'deepseek-v4-flash'].includes(CURRENT_MODEL)) {
+        CURRENT_MODEL = 'deepseek-v4-pro';
+      }
+      localStorage.setItem('deepseek_model', CURRENT_MODEL);
+
+      let messages = JSON.parse(localStorage.getItem('chat_history')) || [{
+        role: "system",
+        content: "你是一个乐于助人的AI助手，回答简洁清晰。如果输出数学公式，请使用LaTeX格式并用\\(...\\)包裹行内公式，用$$...$$包裹块级公式。"
+      }];
+
+      let currentPreviewCode = '';
+      let currentPreviewLang = '';
+
+      const html = document.documentElement;
+      const lightIcon = document.querySelector('.light-icon');
+      const darkIcon = document.querySelector('.dark-icon');
+
+      function showToast(msg) {
+        toastText.innerText = msg;
+        toastDialog.classList.remove('hidden');
+        toastDialog.classList.add('flex');
+      }
+
+      function closeToast() {
+        toastDialog.classList.add('hidden');
+        toastDialog.classList.remove('flex');
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function autoWrapLatex(text) {
+        if (text.includes('$$') || text.includes('\\(') || text.includes('\\[')) return text;
+        const latexCommands = /\\[a-zA-Z]+|_\{|[\^]\{|\\[()[\]]/;
+        if (latexCommands.test(text)) return `$$${text}$$`;
+        return text;
+      }
+
+      function detectLanguage(code, specifiedLang) {
+        if (specifiedLang) {
+          const lang = specifiedLang.toLowerCase().trim();
+          return lang === 'js' ? 'javascript' : lang === 'ts' ? 'typescript' : lang === 'htm' ? 'html' : lang;
+        }
+        const trimmed = code.trim();
+        if (/<!DOCTYPE\s+html/i.test(trimmed) || /<html[\s>]/i.test(trimmed) || /<(head|body|div|span|p|a|button|input|table|form|h[1-6]|ul|ol|li|section|header|footer|nav|main|article|aside|img|svg|canvas|video|audio|iframe|script|style|link|meta)[\s>]/i.test(trimmed)) return 'html';
+        if (/@(media|import|keyframes|font-face|supports)|[\w\s.#[\]>+~*&:,\-]+\s*\{[^}]*\}/.test(trimmed) && !/function\s*\(/.test(trimmed) && !/console\.log/.test(trimmed)) return 'css';
+        if (/\b(function|const|let|var|import|export|require|console\.|document\.|window\.|addEventListener|fetch\s*\()/i.test(trimmed)) return 'javascript';
+        return 'plaintext';
+      }
+
+      function isPreviewable(lang) {
+        return ['html', 'css', 'javascript', 'js', 'typescript', 'ts', 'jsx', 'tsx'].includes(lang.toLowerCase());
+      }
+
+      function wrapForPreview(code, lang) {
+        const l = lang.toLowerCase();
+        if (l === 'html' || l === 'htm') {
+          if (/<html[\s>]/i.test(code) || /<!DOCTYPE/i.test(code)) return code;
+          return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>预览</title><style>body{font-family:system-ui,sans-serif;padding:16px;}</style></head><body>${code}</body></html>`;
+        }
+        if (l === 'css') {
+          return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>CSS预览</title><style>${code}</style></head><body><div style="padding:20px;font-family:system-ui,sans-serif;"><p style="color:#888;">📐 CSS 样式预览</p><div style="border:2px dashed #ddd;padding:20px;"><h2>标题示例</h2><p>段落示例</p><button>按钮</button></div></div></body></html>`;
+        }
+        if (['javascript', 'js', 'typescript', 'ts', 'jsx', 'tsx'].includes(l)) {
+          return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>JS预览</title><style>body{font-family:system-ui,sans-serif;padding:16px;}#output{margin-top:12px;padding:12px;background:#f5f5f5;border-radius:4px;}</style></head><body><h3>🖥️ JavaScript 预览</h3><div id="output">运行结果将显示在这里...</div><script>try{${code}}catch(e){document.getElementById('output').innerHTML='<span style="color:red;">❌ 错误: '+e.message+'</span>';}<\/script></body></html>`;
+        }
+        return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>预览</title></head><body style="font-family:system-ui,sans-serif;padding:16px;"><pre style="background:#f5f5f5;padding:16px;">${escapeHtml(code)}</pre></body></html>`;
+      }
+
+      function showPreview(code, lang) {
+        currentPreviewCode = code;
+        currentPreviewLang = lang;
+        previewLangTag.textContent = lang.toUpperCase();
+        previewIframe.srcdoc = wrapForPreview(code, lang);
+        previewModal.classList.remove('hidden');
+        previewModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closePreview() {
+        previewModal.classList.add('hidden');
+        previewModal.classList.remove('flex');
+        previewIframe.srcdoc = '';
+        currentPreviewCode = '';
+        currentPreviewLang = '';
+        document.body.style.overflow = '';
+      }
+
+      async function copyCode(code, btnElement) {
+        try {
+          await navigator.clipboard.writeText(code);
+          btnElement.classList.add('copied');
+          const originalHTML = btnElement.innerHTML;
+          btnElement.innerHTML = '<i class="fa fa-check"></i> 已复制';
+          setTimeout(() => {
+            btnElement.classList.remove('copied');
+            btnElement.innerHTML = originalHTML;
+          }, 1800);
+        } catch (err) {
+          const textarea = document.createElement('textarea');
+          textarea.value = code;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            document.execCommand('copy');
+            btnElement.classList.add('copied');
+            const originalHTML = btnElement.innerHTML;
+            btnElement.innerHTML = '<i class="fa fa-check"></i> 已复制';
+            setTimeout(() => {
+              btnElement.classList.remove('copied');
+              btnElement.innerHTML = originalHTML;
+            }, 1800);
+          } catch (e) {
+            showToast('复制失败，请手动选择代码');
+          }
+          document.body.removeChild(textarea);
+        }
+      }
+
+      function encodeBase64(str) {
+        return btoa(unescape(encodeURIComponent(str)));
+      }
+
+      function decodeBase64(str) {
+        return decodeURIComponent(escape(atob(str)));
+      }
+
+      function parseContentToHtml(text) {
+        if (!text.includes('```')) {
+          return '<p class="whitespace-pre-wrap text-sm">' + escapeHtml(text) + '</p>';
+        }
+        const parts = text.split(/(```)/g);
+        let htmlOutput = '';
+        let inCodeBlock = false;
+        let codeContent = '';
+        for (let i = 0; i < parts.length; i++) {
+          const part = parts[i];
+          if (part === '```') {
+            if (!inCodeBlock) {
+              inCodeBlock = true;
+              codeContent = '';
+            } else {
+              inCodeBlock = false;
+              const lines = codeContent.split('\n');
+              let firstLine = lines[0].trim();
+              let actualCode = codeContent;
+              let detectedLang = '';
+              const langIdentifiers = ['html','htm','css','js','javascript','typescript','ts','jsx','tsx','python','java','go','rust','ruby','php','c','cpp','csharp','swift','kotlin','sql','bash','sh','shell','json','xml','yaml','markdown','plaintext','text','vue','svelte','scss','less'];
+              if (firstLine && /^[a-zA-Z#+]+$/.test(firstLine) && langIdentifiers.includes(firstLine.toLowerCase())) {
+                detectedLang = firstLine;
+                actualCode = lines.slice(1).join('\n');
+              }
+              if (!detectedLang) detectedLang = detectLanguage(actualCode, '');
+              const displayLang = detectedLang || 'code';
+              const previewable = isPreviewable(detectedLang);
+              const encoded = encodeBase64(actualCode);
+              htmlOutput += `<div class="code-block-wrapper no-mathjax">
+                <div class="code-block-header">
+                  <span class="code-lang-tag">${escapeHtml(displayLang.toUpperCase())}</span>
+                  <div class="code-block-actions">
+                    <button class="code-btn copy-btn" data-code-base64="${encoded}"><i class="fa fa-clipboard"></i> 复制</button>
+                    ${previewable ? `<button class="code-btn preview-btn" data-code-base64="${encoded}" data-lang="${escapeHtml(detectedLang)}"><i class="fa fa-play"></i> 预览</button>` : ''}
+                  </div>
+                </div>
+                <div class="code-block-body"><pre><code>${escapeHtml(actualCode)}</code></pre></div>
+              </div>`;
+            }
+            continue;
+          }
+          if (inCodeBlock) {
+            codeContent += part;
+          } else {
+            const trimmed = part.trim();
+            if (trimmed) {
+              htmlOutput += '<p class="whitespace-pre-wrap text-sm">' + escapeHtml(part) + '</p>';
+            } else if (part.length > 0) {
+              htmlOutput += '<p class="whitespace-pre-wrap text-sm">&nbsp;</p>';
+            }
+          }
+        }
+        if (inCodeBlock && codeContent.trim()) {
+          htmlOutput += `<div class="code-block-wrapper no-mathjax"><div class="code-block-header"><span class="code-lang-tag">CODE</span></div><div class="code-block-body"><pre><code>${escapeHtml(codeContent)}</code></pre></div></div>`;
+        }
+        return htmlOutput || '<p class="whitespace-pre-wrap text-sm">' + escapeHtml(text) + '</p>';
+      }
+
+      // 事件委托处理复制和预览
+      chatContainer.addEventListener('click', function(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.classList.contains('copy-btn')) {
+          const base64 = btn.getAttribute('data-code-base64');
+          if (base64) {
+            const code = decodeBase64(base64);
+            copyCode(code, btn);
+          }
+        } else if (btn.classList.contains('preview-btn')) {
+          const base64 = btn.getAttribute('data-code-base64');
+          const lang = btn.getAttribute('data-lang') || 'html';
+          if (base64) {
+            const code = decodeBase64(base64);
+            showPreview(code, lang);
+          }
+        }
+      });
+
+      function createMessageElement(role, content = "") {
+        const div = document.createElement("div");
+        div.className = `${role}-message bubble-appear flex ${role === "user" ? "justify-end" : "justify-start"}`;
+        const bubble = document.createElement("div");
+        bubble.className = `shadow-sm max-w-[85%] p-2 ${role === "user" ? "bg-primary/10 text-gray-800 dark:text-gray-100" : "bg-white dark:bg-black border dark:border-gray-800"}`;
+        if (role === "ai" && content === "loading") {
+          // 替换为“正在思考中”文字
+          bubble.innerHTML = '<div class="thinking-text"><span>正在思考中</span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>';
+        } else if (role === "ai" && content) {
+          bubble.innerHTML = parseContentToHtml(content);
+        } else if (role === "user" && content) {
+          if (content.includes('```')) {
+            bubble.innerHTML = parseContentToHtml(content);
+          } else {
+            const p = document.createElement("p");
+            p.className = "whitespace-pre-wrap text-sm";
+            p.textContent = content;
+            bubble.appendChild(p);
+          }
+        } else if (content) {
+          const p = document.createElement("p");
+          p.className = "whitespace-pre-wrap text-sm";
+          p.textContent = content;
+          bubble.appendChild(p);
+        }
+        div.appendChild(bubble);
+        return { div, bubble };
+      }
+
+      async function renderMath() {
+        if (window.MathJax) {
+          try { await MathJax.typesetPromise([chatContainer]); } catch (err) { console.warn("MathJax error", err); }
+        }
+      }
+
+      function renderHistory() {
+        chatContainer.innerHTML = "";
+        messages.forEach(item => {
+          if (item.role === "user" || item.role === "assistant") {
+            let content = item.content;
+            if (item.role === "assistant") content = autoWrapLatex(content);
+            const { div } = createMessageElement(item.role, content);
+            chatContainer.appendChild(div);
+          }
+        });
+        // 确保滚动到底部，并再次确认
+        setTimeout(() => { scrollToBottom(); renderMath(); setTimeout(scrollToBottom, 200); }, 150);
+      }
+
+      function saveChatToLocal() { localStorage.setItem('chat_history', JSON.stringify(messages)); }
+
+      function scrollToBottom() {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
+
+      function addLoading() {
+        const { div } = createMessageElement("ai", "loading");
+        chatContainer.appendChild(div);
+        scrollToBottom();
+        return div;
+      }
+
+      async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text || isLoading) return;
+        if (!DEEPSEEK_API_KEY) {
+          showToast("请先点击右上角设置，填入 DeepSeek API Key");
+          settingModal.classList.remove('hidden');
+          settingModal.classList.add('flex');
+          return;
+        }
+
+        const { div: userDiv } = createMessageElement("user", text);
+        chatContainer.appendChild(userDiv);
+        messages.push({ role: "user", content: text });
+        saveChatToLocal();
+        userInput.value = "";
+        userInput.style.height = 'auto';
+        scrollToBottom();
+
+        isLoading = true;
+        const loadingDiv = addLoading();
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${DEEPSEEK_API_KEY}` },
+            body: JSON.stringify({ model: CURRENT_MODEL, messages: messages, stream: true, temperature: 0.7 })
+          });
+
+          if (!response.ok) throw new Error("API 请求失败，请检查密钥和模型");
+
+          loadingDiv.remove();
+          const { div: aiDiv, bubble: aiBubble } = createMessageElement("ai", "");
+          chatContainer.appendChild(aiDiv);
+          const tempP = document.createElement("p");
+          tempP.className = "whitespace-pre-wrap text-sm";
+          aiBubble.appendChild(tempP);
+
+          let fullText = "";
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const chunk = decoder.decode(value);
+            const lines = chunk.split("\n").filter(line => line.startsWith("data: "));
+            for (const line of lines) {
+              const data = line.replace("data: ", "");
+              if (data === "[DONE]") continue;
+              try {
+                const json = JSON.parse(data);
+                const content = json.choices[0].delta.content || "";
+                if (content) {
+                  fullText += content;
+                  tempP.textContent += content;
+                  scrollToBottom();
+                }
+              } catch (e) {}
+            }
+          }
+
+          const wrappedText = autoWrapLatex(fullText);
+          aiBubble.innerHTML = parseContentToHtml(wrappedText);
+          messages.push({ role: "assistant", content: fullText });
+          saveChatToLocal();
+          await renderMath();
+          scrollToBottom();
+        } catch (error) {
+          console.error(error);
+          loadingDiv.remove();
+          showToast("请求出错：" + error.message);
+        } finally {
+          isLoading = false;
+        }
+      }
+
+      function clearChat() {
+        messages = [{ role: "system", content: "你是一个乐于助人的AI助手，回答简洁清晰。如果输出数学公式，请使用LaTeX格式并用\\(...\\)包裹行内公式，用$$...$$包裹块级公式。" }];
+        saveChatToLocal();
+        renderHistory();
+      }
+
+      function toggleDarkMode() {
+        html.classList.toggle('dark');
+        const isDark = html.classList.contains('dark');
+        localStorage.setItem('dark_mode', isDark ? '1' : '0');
+        if (isDark) { lightIcon.classList.add('hidden'); darkIcon.classList.remove('hidden'); }
+        else { lightIcon.classList.remove('hidden'); darkIcon.classList.add('hidden'); }
+      }
+
+      // 初始化
+      if (localStorage.getItem('dark_mode') === '1') {
+        html.classList.add('dark');
+        lightIcon.classList.add('hidden');
+        darkIcon.classList.remove('hidden');
+      } else {
+        lightIcon.classList.remove('hidden');
+        darkIcon.classList.add('hidden');
+      }
+      apiKeyInput.value = DEEPSEEK_API_KEY;
+
+      function updateModelUI() {
+        modelItems.forEach(item => {
+          if (item.dataset.value === CURRENT_MODEL) { item.classList.add('active'); modelText.textContent = item.textContent; }
+          else { item.classList.remove('active'); }
+        });
+      }
+      updateModelUI();
+
+      modelToggle.addEventListener('click', (e) => { e.stopPropagation(); modelMenu.classList.toggle('open'); });
+      modelItems.forEach(item => {
+        item.addEventListener('click', () => {
+          modelItems.forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+          modelText.textContent = item.textContent;
+          CURRENT_MODEL = item.dataset.value;
+        });
+      });
+      document.addEventListener('click', () => { modelMenu.classList.remove('open'); });
+
+      saveSetBtn.addEventListener('click', () => {
+        const keyVal = apiKeyInput.value.trim();
+        if (!keyVal) { showToast("请输入有效的 API Key"); return; }
+        DEEPSEEK_API_KEY = keyVal;
+        localStorage.setItem('deepseek_api_key', keyVal);
+        localStorage.setItem('deepseek_model', CURRENT_MODEL);
+        settingModal.classList.add('hidden');
+        settingModal.classList.remove('flex');
+        showToast("设置已保存，模型已切换为 " + (CURRENT_MODEL === 'deepseek-v4-pro' ? 'V4 Pro' : 'V4 Flash'));
+      });
+      cancelSetBtn.addEventListener('click', () => {
+        CURRENT_MODEL = localStorage.getItem('deepseek_model') || 'deepseek-v4-pro';
+        updateModelUI();
+        settingModal.classList.add('hidden');
+        settingModal.classList.remove('flex');
+      });
+      settingBtn.addEventListener('click', () => { updateModelUI(); settingModal.classList.remove('hidden'); settingModal.classList.add('flex'); });
+      toastClose.addEventListener('click', closeToast);
+      themeToggleBtn.addEventListener('click', toggleDarkMode);
+      sendBtn.addEventListener("click", sendMessage);
+      userInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+      clearBtn.addEventListener("click", clearChat);
+      userInput.addEventListener('input', function() { this.style.height = 'auto'; this.style.height = (this.scrollHeight) + 'px'; });
+      closePreviewBtn.addEventListener('click', closePreview);
+      previewModal.addEventListener('click', function(e) { if (e.target === previewModal) closePreview(); });
+      document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !previewModal.classList.contains('hidden')) closePreview(); });
+      editCodeBtn.addEventListener('click', function() {
+        if (currentPreviewCode) {
+          userInput.value = currentPreviewCode;
+          userInput.style.height = 'auto';
+          userInput.style.height = (userInput.scrollHeight) + 'px';
+          userInput.focus();
+          closePreview();
+          showToast('代码已填入输入框，您可以编辑后重新提问');
+        }
+      });
+      window.addEventListener('load', () => { renderHistory(); });
+    })();
+  </script>
+</body>
+</html>

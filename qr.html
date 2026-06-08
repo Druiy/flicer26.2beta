@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>二维码生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background-color: #f5f8f3;
+            padding: 30px 15px;
+        }
+        .wrap {
+            max-width: 360px;
+            margin: 0 auto;
+        }
+        h2 {
+            text-align: center;
+            color: #334e32;
+            margin-bottom: 25px;
+            font-weight: 500;
+            font-size: 20px;
+        }
+        .item {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            color: #556b54;
+            margin-bottom: 5px;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #c8d9c7;
+            border-radius: 4px;
+            font-size: 15px;
+            background: #fff;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #82c91e;
+        }
+        .btn-gen {
+            width: 100%;
+            padding: 11px;
+            background: #82c91e;
+            border: none;
+            color: #fff;
+            border-radius: 4px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .btn-gen:hover {
+            background: #74b816;
+        }
+        .preview {
+            border: 1px solid #dde8dc;
+            border-radius: 4px;
+            padding: 20px 15px;
+            background: #ffffff;
+            text-align: center;
+        }
+        .preview-tit {
+            font-size: 14px;
+            color: #667c65;
+            margin-bottom: 15px;
+        }
+        #qrcode img {
+            max-width: 100%;
+        }
+        .btn-down {
+            margin-top: 15px;
+            padding: 9px 20px;
+            background: #66a84b;
+            border: none;
+            color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            display: none;
+        }
+        .btn-down:hover {
+            background: #589442;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <h2>二维码生成器</h2>
+
+        <div class="item">
+            <label>输入内容</label>
+            <input type="text" id="content" placeholder="输入文字或网址" value="https://">
+        </div>
+
+        <div class="item">
+            <label>二维码尺寸</label>
+            <select id="size">
+                <option value="200">200 × 200</option>
+                <option value="300" selected>300 × 300</option>
+                <option value="400">400 × 400</option>
+            </select>
+        </div>
+
+        <button class="btn-gen" id="generate">立即生成</button>
+
+        <div class="preview">
+            <div class="preview-tit">二维码预览</div>
+            <div id="qrcode"></div>
+            <button class="btn-down" id="download">下载图片</button>
+        </div>
+    </div>
+
+    <script>
+        const contentInp = document.getElementById('content');
+        const sizeSel = document.getElementById('size');
+        const qrBox = document.getElementById('qrcode');
+        const downBtn = document.getElementById('download');
+        let qrImg = null;
+
+        function generateQR() {
+            const text = contentInp.value.trim();
+            if (!text) {
+                alert('请输入内容');
+                return;
+            }
+            const size = sizeSel.value;
+            // 直接用在线API生成图片，绝对能预览
+            const url = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+            qrBox.innerHTML = '';
+            qrImg = new Image();
+            qrImg.src = url;
+            qrImg.alt = "二维码";
+            qrBox.appendChild(qrImg);
+            downBtn.style.display = 'inline-block';
+        }
+
+        // 下载
+        downBtn.onclick = function () {
+            if (!qrImg) return;
+            const a = document.createElement('a');
+            a.href = qrImg.src;
+            a.download = '二维码.png';
+            a.click();
+        };
+
+        document.getElementById('generate').onclick = generateQR;
+        window.onload = generateQR;
+    </script>
+</body>
+</html>

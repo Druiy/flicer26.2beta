@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>倒计时</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        :root {
+            --primary: #4361ee;
+            --bg: #f8f9fa;
+            --card-bg: #fff;
+            --text: #2d3748;
+            --text-light: #718096;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --border: #dee2e6;
+        }
+        .theme-dark {
+            --primary: #7472fe;
+            --bg: #1a202c;
+            --card-bg: #2d3748;
+            --text: #f7fafc;
+            --text-light: #a0aec0;
+            --shadow: 0 4px 12px rgba(0,0,0,0.2);
+            --border: #4a5568;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem 1.5rem;
+            box-shadow: var(--shadow);
+            margin-top: 2rem;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+        .theme-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-light);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+        input, select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 1rem;
+        }
+        .countdown {
+            text-align: center;
+            margin: 2rem 0;
+        }
+        .timer {
+            display: flex;
+            justify-content: center;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .time-box {
+            width: 60px;
+            height: 60px;
+            background: var(--primary);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .time-num {
+            font-size: 1.8rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .time-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+        .status {
+            font-size: 1rem;
+            color: var(--text-light);
+        }
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .btn {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        @media (max-width: 375px) {
+            .time-box {
+                width: 50px;
+                height: 50px;
+            }
+            .time-num {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>倒计时</h1>
+            <!-- 直接用文字图标，彻底杜绝多余符号 -->
+            <button class="theme-btn" id="themeBtn">切换夜间</button>
+        </div>
+
+        <div class="input-group">
+            <label for="title">倒计时名称</label>
+            <input type="text" id="title" placeholder="例如：放假、生日">
+        </div>
+
+        <div class="input-group">
+            <label for="targetDate">目标日期</label>
+            <input type="date" id="targetDate">
+        </div>
+
+        <div class="input-group">
+            <label for="targetTime">目标时间</label>
+            <input type="time" id="targetTime">
+        </div>
+
+        <div class="countdown">
+            <div class="timer" id="timer">
+                <div class="time-box">
+                    <div class="time-num" id="days">00</div>
+                    <div class="time-label">天</div>
+                </div>
+                <div class="time-box">
+                    <div class="time-num" id="hours">00</div>
+                    <div class="time-label">时</div>
+                </div>
+                <div class="time-box">
+                    <div class="time-num" id="minutes">00</div>
+                    <div class="time-label">分</div>
+                </div>
+                <div class="time-box">
+                    <div class="time-num" id="seconds">00</div>
+                    <div class="time-label">秒</div>
+                </div>
+            </div>
+            <div class="status" id="status">设置日期后开始倒计时</div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" id="startBtn" disabled>开始</button>
+            <button class="btn btn-secondary" id="resetBtn" disabled>重置</button>
+        </div>
+    </div>
+
+    <script>
+        // 元素获取
+        const titleInput = document.getElementById('title');
+        const targetDateInput = document.getElementById('targetDate');
+        const targetTimeInput = document.getElementById('targetTime');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusText = document.getElementById('status');
+        const daysEl = document.getElementById('days');
+        const hoursEl = document.getElementById('hours');
+        const minutesEl = document.getElementById('minutes');
+        const secondsEl = document.getElementById('seconds');
+        const themeBtn = document.getElementById('themeBtn');
+
+        // 状态变量
+        let countdownInterval;
+        let isActive = false;
+        let targetDateTime;
+
+        // 本地存储键名
+        const STORAGE_KEY = 'countdownSettings';
+        const THEME_KEY = 'countdownTheme';
+
+        // 从本地存储加载设置
+        function loadFromStorage() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                const { title, targetDate, targetTime, isActive: savedActive } = JSON.parse(savedData);
+                titleInput.value = title || '';
+                targetDateInput.value = targetDate || new Date().toISOString().split('T')[0];
+                targetTimeInput.value = targetTime || '00:00';
+                if (savedActive) {
+                    targetDateTime = new Date(`${targetDate}T${targetTime}`);
+                    isActive = true;
+                    updateBtnStatus();
+                    calculateCountdown();
+                    countdownInterval = setInterval(calculateCountdown, 1000);
+                }
+            } else {
+                targetDateInput.value = new Date().toISOString().split('T')[0];
+                targetTimeInput.value = '00:00';
+            }
+        }
+
+        // 保存设置到本地存储
+        function saveToStorage() {
+            const data = {
+                title: titleInput.value.trim(),
+                targetDate: targetDateInput.value,
+                targetTime: targetTimeInput.value,
+                isActive: isActive
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // 检查输入是否有效
+        function checkInputValid() {
+            return titleInput.value.trim() !== '' && targetDateInput.value && targetTimeInput.value;
+        }
+
+        // 更新按钮状态
+        function updateBtnStatus() {
+            const isValid = checkInputValid();
+            startBtn.disabled = !isValid || isActive;
+            resetBtn.disabled = !isActive;
+        }
+
+        // 格式化数字（补零）
+        function formatNum(num) {
+            return num.toString().padStart(2, '0');
+        }
+
+        // 计算倒计时
+        function calculateCountdown() {
+            const now = new Date();
+            const diff = targetDateTime - now;
+
+            if (diff <= 0) {
+                clearInterval(countdownInterval);
+                isActive = false;
+                saveToStorage();
+                updateBtnStatus();
+                statusText.textContent = `🎉 ${titleInput.value.trim()} 已到达！`;
+                daysEl.textContent = '00';
+                hoursEl.textContent = '00';
+                minutesEl.textContent = '00';
+                secondsEl.textContent = '00';
+                return;
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            daysEl.textContent = formatNum(days);
+            hoursEl.textContent = formatNum(hours);
+            minutesEl.textContent = formatNum(minutes);
+            secondsEl.textContent = formatNum(seconds);
+
+            statusText.textContent = `距离 ${titleInput.value.trim()} 还有`;
+        }
+
+        // 开始倒计时
+        function startCountdown() {
+            if (isActive) return;
+
+            const date = targetDateInput.value;
+            const time = targetTimeInput.value;
+            targetDateTime = new Date(`${date}T${time}`);
+
+            isActive = true;
+            saveToStorage();
+            updateBtnStatus();
+            calculateCountdown();
+            countdownInterval = setInterval(calculateCountdown, 1000);
+        }
+
+        // 重置倒计时
+        function resetCountdown() {
+            clearInterval(countdownInterval);
+            isActive = false;
+            saveToStorage();
+            updateBtnStatus();
+            statusText.textContent = '设置日期后开始倒计时';
+            daysEl.textContent = '00';
+            hoursEl.textContent = '00';
+            minutesEl.textContent = '00';
+            secondsEl.textContent = '00';
+        }
+
+        // 切换主题（用文字图标，无任何多余符号）
+        function toggleTheme() {
+            document.body.classList.toggle('theme-dark');
+            const isDark = document.body.classList.contains('theme-dark');
+            themeBtn.textContent = isDark ? '切换日间' : '切换夜间';
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        }
+
+        // 加载主题
+        function loadTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            if (savedTheme === 'dark') {
+                document.body.classList.add('theme-dark');
+                themeBtn.textContent = '切换日间';
+            }
+        }
+
+        // 事件监听
+        titleInput.addEventListener('input', () => {
+            updateBtnStatus();
+            saveToStorage();
+        });
+        targetDateInput.addEventListener('change', () => {
+            updateBtnStatus();
+            saveToStorage();
+        });
+        targetTimeInput.addEventListener('change', () => {
+            updateBtnStatus();
+            saveToStorage();
+        });
+        startBtn.addEventListener('click', startCountdown);
+        resetBtn.addEventListener('click', resetCountdown);
+        themeBtn.addEventListener('click', toggleTheme);
+
+        // 初始化
+        loadFromStorage();
+        loadTheme();
+        updateBtnStatus();
+    </script>
+</body>
+</html>
